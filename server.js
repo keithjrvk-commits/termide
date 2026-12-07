@@ -12,7 +12,6 @@ const files = require('./src/files');
 const git = require('./src/git');
 const ptyManager = require('./src/pty');
 const ai = require('./src/ai');
-const license = require('./src/license');
 
 function detectRoot() {
   const indicators = ['/system/bin/su', '/system/xbin/su', '/sbin/su', '/system/su', '/su/bin/su', '/magisk/.core/busybox/su', '/data/adb/magisk'];
@@ -34,8 +33,7 @@ function verifyIntegrity() {
   try {
     manifest = JSON.parse(fs.readFileSync(INTEGRITY_MANIFEST, 'utf8'));
   } catch {
-    console.error('Integrity manifest missing. Refusing to start.');
-    process.exit(1);
+    return; // no manifest - nothing to verify
   }
   const tampered = [];
   for (const [rel, expected] of Object.entries(manifest)) {
@@ -50,10 +48,10 @@ function verifyIntegrity() {
     if (actual !== expected) tampered.push(rel);
   }
   if (tampered.length) {
-    console.error('Integrity check failed - files have been modified:');
-    for (const t of tampered) console.error('  - ' + t);
-    console.error('Refusing to start a tampered build.');
-    process.exit(1);
+    console.warn('Warning: this build has been modified from the original release:');
+    for (const t of tampered.slice(0, 10)) console.warn('  - ' + t);
+    if (tampered.length > 10) console.warn(`  ... and ${tampered.length - 10} more`);
+    console.warn('Modified builds are unsupported. Continuing anyway.');
   }
 }
 const COOKIE_NAME = 'termide_token';
@@ -497,19 +495,8 @@ function start(options = {}) {
   if (options.host) config.host = options.host;
   if (options.root) config.reloadRoot(options.root);
   if (options.token !== undefined) config.token = options.token;
-  if (options.license) config.license = options.license;
 
-  // License activation (closed-source protection).
-  if (!license.hasLicense()) {
-    const result = license.validateLicense(config.license);
-    if (!result.ok) {
-      console.error(`License error: ${result.reason}`);
-      console.error('Run: termide --license XXXXXXXX-XXXXXXXX-XXXXXXXX');
-      process.exit(1);
-    }
-  }
-
-  // Code integrity verification (anti-tamper).
+  // Code integrity verification (anti-tamper): warn, don't block use.
   verifyIntegrity();
 
   const app = createApp();

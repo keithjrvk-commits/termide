@@ -1,5 +1,5 @@
 {
-  "bin/termide.js": "d9ef29e071fab4156a12d3383f1aaab207accf266fba2b6fcef2369c6485a35a",
+  "bin/termide.js": "bab8e3edba4fd592520efd627e8828635a97f0e7ce3f0010e2d6d7be44144212",
   "public/app.css": "3c73cdfa5ade857bada0cb92104ba79e4cb628f73a4b463033b056b2c3aab641",
   "public/index.html": "2023fa78cdcb116498b467b83c2f3f4d05b90fc64a9d15a2e60bf9e455dc4e76",
   "public/js/.dist/api.js": "df91b8a5fa2a2e1392aa31797e5611a864f78fe218029067db4d284e6a0afec0",
@@ -50,11 +50,10 @@
   "public/vendor/xterm/addon-fit.js": "ba3ea256ce0620a0992a197d6c9baea64823fc93d8da07a9e366ca9943c18527",
   "public/vendor/xterm/xterm.css": "854a7c0fb70e8b1a083c16797ab827299fb18744f5ad34f227b48337e33293c6",
   "public/vendor/xterm/xterm.js": "14903579ff54664cd72f8e8699e6961a6272c21863ec1c3b118cdc8af5d4a972",
-  "server.js": "e81dac47673f2e0e67e45756bcf1e6e702875ae63a95dd85c1703bc14f6e1241",
+  "server.js": "85d03894dcdc13f382d2dbf722f65481155eed043214218e607b0f061b0813f2",
   "src/ai.js": "c9118f1023368be339761cfec449284685d0cc523e4aa6441ee753ec9e7bd8b1",
-  "src/config.js": "32aa3fba97384b675ccceecaf29d976e97f8cbc587b990fe397a68522db839d8",
+  "src/config.js": "aae3fef1631566fb2110aed982faf51f09da1af30727e6f506203be03fc3d9f4",
   "src/files.js": "2aeca75e530c8190f75c295a0fb547d3accce5d589af25b510a09a57c9eac97c",
   "src/git.js": "1f6a709f733089f4519c65408447c0a4b8aabaaf0ab0b139870c758a6898d69c",
-  "src/license.js": "4e067362c9480e380be9789f5b56d6657a1ceb5727c18fccd5d987bf816292a0",
   "src/pty.js": "1bc456967f22b4979ef2f15f6d2c2de5254ac3b756fbf6d90bd31941be6346a2"
 }

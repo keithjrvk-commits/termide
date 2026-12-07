@@ -2,11 +2,11 @@
 
 ## 0.4.0 - 2026-12-07
 
-- Closed-source release: proprietary license, license-key activation.
-- Tamper protection: SHA-256 integrity manifest verified at startup.
+- Free to use: no license-key activation.
+- Proprietary (not open source) license; repository is public.
+- Tamper detection: SHA-256 integrity manifest, warns on start if modified.
 - Frontend obfuscation (mangled/minified bundles served in release builds).
 - Root/jailbreak detection reported in server info.
-- Repository is now private/local only.
 
 ## 0.3.0 - 2026-12-07
 

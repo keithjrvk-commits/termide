@@ -11,7 +11,6 @@ Options:
   -H, --host <host>    Host to bind (default: 127.0.0.1, use 0.0.0.0 for LAN)
   -r, --root <dir>     Workspace directory (default: current directory)
   -t, --token <token>  Require a token (also TERMIDE_TOKEN)
-  -l, --license <key>  License key for activation
   -o, --open           Open the IDE in the default browser / Android view
   -h, --help           Show this help
   -v, --version        Show version
@@ -48,10 +47,6 @@ function parseArgs(argv) {
       case '-t':
       case '--token':
         opts.token = next();
-        break;
-      case '-l':
-      case '--license':
-        opts.license = next();
         break;
       case '-o':
       case '--open':

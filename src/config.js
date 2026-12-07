@@ -14,7 +14,6 @@ const config = {
   host: process.env.TERMIDE_HOST || '127.0.0.1',
   root: defaultRoot(),
   token: process.env.TERMIDE_TOKEN || '',
-  license: process.env.TERMIDE_LICENSE || '',
   allowedHosts: (process.env.TERMIDE_ALLOWED_HOSTS || '')
     .split(',')
     .map((s) => s.trim().toLowerCase())
