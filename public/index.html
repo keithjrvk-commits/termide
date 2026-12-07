@@ -1,0 +1,191 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content" />
+  <meta name="theme-color" content="#0b0e11" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="description" content="TermIDE - a mobile-first IDE for Android/Termux: editor, terminal, Git and AI agents in one app." />
+  <title>TermIDE</title>
+  <link rel="manifest" href="/manifest.webmanifest" />
+  <link rel="icon" type="image/png" sizes="192x192" href="/icons/icon-192.png" />
+  <link rel="apple-touch-icon" href="/icons/icon-192.png" />
+  <link rel="stylesheet" href="/vendor/codemirror/codemirror.css" />
+  <link rel="stylesheet" href="/vendor/xterm/xterm.css" />
+  <link rel="stylesheet" href="/app.css" />
+</head>
+<body>
+  <header id="topbar">
+    <div class="brand"><span class="brand-mark">&gt;_</span><span class="brand-name">TermIDE</span></div>
+    <button id="workspace-path" class="workspace-path" type="button" title="Workspace root">&hellip;</button>
+    <button id="btn-install" class="icon-btn" type="button" hidden aria-label="Install app">&#8595;</button>
+    <button id="btn-settings" class="icon-btn" type="button" aria-label="Settings">
+      <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .34 1.87l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.7 1.7 0 0 0-1.87-.34 1.7 1.7 0 0 0-1 1.55V21a2 2 0 1 1-4 0v-.09a1.7 1.7 0 0 0-1.11-1.55 1.7 1.7 0 0 0-1.87.34l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.7 1.7 0 0 0 .34-1.87 1.7 1.7 0 0 0-1.55-1H3a2 2 0 1 1 0-4h.09a1.7 1.7 0 0 0 1.55-1.11 1.7 1.7 0 0 0-.34-1.87l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.7 1.7 0 0 0 1.87.34H9a1.7 1.7 0 0 0 1-1.55V3a2 2 0 1 1 4 0v.09a1.7 1.7 0 0 0 1 1.55 1.7 1.7 0 0 0 1.87-.34l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.7 1.7 0 0 0-.34 1.87V9a1.7 1.7 0 0 0 1.55 1H21a2 2 0 1 1 0 4h-.09a1.7 1.7 0 0 0-1.51 1Z"/></svg>
+    </button>
+  </header>
+
+  <main id="main">
+    <!-- FILES -->
+    <section id="panel-files" class="panel" data-panel="files">
+      <div class="panel-toolbar">
+        <button id="files-up" class="icon-btn" type="button" aria-label="Parent folder">&#8593;</button>
+        <div id="files-breadcrumb" class="breadcrumb"></div>
+        <button id="files-new-file" class="icon-btn" type="button" aria-label="New file">+</button>
+        <button id="files-new-folder" class="icon-btn" type="button" aria-label="New folder">
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2Z"/><path d="M12 11v5M9.5 13.5h5"/></svg>
+        </button>
+        <button id="files-search-btn" class="icon-btn" type="button" aria-label="Search">
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="6"/><path d="m16 16 4 4"/></svg>
+        </button>
+        <button id="files-refresh" class="icon-btn" type="button" aria-label="Refresh">&#8635;</button>
+      </div>
+      <div id="files-search-bar" class="search-bar" hidden>
+        <input id="files-search-input" type="search" placeholder="Search files and contents&hellip;" autocomplete="off" />
+        <button id="files-search-close" class="icon-btn" type="button" aria-label="Close search">&#10005;</button>
+      </div>
+      <div id="files-list" class="list files-list"></div>
+      <div id="files-results" class="list" hidden></div>
+    </section>
+
+    <!-- EDITOR -->
+    <section id="panel-editor" class="panel" data-panel="editor" hidden>
+      <div id="editor-tabs" class="tab-strip"></div>
+      <div class="panel-toolbar editor-toolbar">
+        <div id="editor-path" class="breadcrumb muted">No file open</div>
+        <span id="editor-cursor" class="chip muted"></span>
+        <button id="editor-save" class="icon-btn" type="button" aria-label="Save file" title="Save (Ctrl+S)">
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M5 3h11l3 3v15H5z"/><path d="M8 3v6h8V3M8 21v-7h8v7"/></svg>
+        </button>
+        <button id="editor-close" class="icon-btn" type="button" aria-label="Close file">&#10005;</button>
+      </div>
+      <div id="editor-host" class="editor-host">
+        <div id="editor-empty" class="empty-state">
+          <div class="empty-mark">&gt;_</div>
+          <p>Open a file from the <b>Files</b> tab to start editing.</p>
+        </div>
+        <textarea id="editor-textarea" hidden></textarea>
+      </div>
+    </section>
+
+    <!-- TERMINAL -->
+    <section id="panel-terminal" class="panel" data-panel="terminal" hidden>
+      <div class="tab-strip">
+        <div id="terminal-tabs" class="tabs"></div>
+        <button id="terminal-new" class="tab-action" type="button" aria-label="New terminal">+</button>
+      </div>
+      <div id="terminal-hosts" class="terminal-hosts"></div>
+      <div id="terminal-empty" class="empty-state">
+        <div class="empty-mark">$_</div>
+        <p>No session yet.</p>
+        <button id="terminal-empty-new" class="btn primary" type="button">Open a shell</button>
+      </div>
+      <div id="quick-keys" class="quick-keys">
+        <button data-key="esc" type="button">Esc</button>
+        <button data-key="tab" type="button">Tab</button>
+        <button data-key="ctrl-c" type="button">Ctrl-C</button>
+        <button data-key="ctrl-d" type="button">Ctrl-D</button>
+        <button data-key="ctrl-l" type="button">Ctrl-L</button>
+        <button data-key="up" type="button">&#8593;</button>
+        <button data-key="down" type="button">&#8595;</button>
+        <button data-key="left" type="button">&#8592;</button>
+        <button data-key="right" type="button">&#8594;</button>
+        <button data-key="pipe" type="button">|</button>
+        <button data-key="tilde" type="button">~</button>
+        <button data-key="slash" type="button">/</button>
+        <button data-key="dash" type="button">-</button>
+      </div>
+    </section>
+
+    <!-- GIT -->
+    <section id="panel-git" class="panel" data-panel="git" hidden>
+      <div class="panel-toolbar">
+        <div id="git-branch" class="breadcrumb">Git</div>
+        <span id="git-ahead" class="chip muted" hidden></span>
+        <button id="git-branches-btn" class="icon-btn" type="button" aria-label="Branches" title="Branches">
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="6" cy="5" r="2"/><circle cx="6" cy="19" r="2"/><circle cx="18" cy="7" r="2"/><path d="M6 7v10M18 9c0 4-6 3-6 8"/></svg>
+        </button>
+        <button id="git-pull" class="icon-btn" type="button" aria-label="Pull" title="Pull">&#8595;</button>
+        <button id="git-push" class="icon-btn" type="button" aria-label="Push" title="Push">&#8593;</button>
+        <button id="git-refresh" class="icon-btn" type="button" aria-label="Refresh">&#8635;</button>
+      </div>
+      <div id="git-body" class="git-body"></div>
+    </section>
+
+    <!-- AI -->
+    <section id="panel-ai" class="panel" data-panel="ai" hidden>
+      <div class="ai-head">
+        <div id="ai-agents" class="agent-chips"></div>
+        <button id="ai-clear" class="icon-btn" type="button" aria-label="Clear chat">&#9003;</button>
+      </div>
+      <div id="ai-messages" class="ai-messages">
+        <div class="ai-welcome">
+          <div class="empty-mark">AI</div>
+          <p>Chat with your coding agents. They run right here in your workspace.</p>
+        </div>
+      </div>
+      <div class="ai-composer">
+        <textarea id="ai-input" rows="1" placeholder="Ask the agent to build, fix or explain something&hellip;"></textarea>
+        <button id="ai-send" class="btn primary send-btn" type="button" aria-label="Send">
+          <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 12 20 4l-8 16-2-6z"/></svg>
+        </button>
+      </div>
+    </section>
+  </main>
+
+  <nav id="tabbar" aria-label="Main">
+    <button class="tab" data-tab="files" type="button">
+      <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2Z"/></svg>
+      <span>Files</span>
+    </button>
+    <button class="tab" data-tab="editor" type="button">
+      <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.7"><path d="m8 6-6 6 6 6M16 6l6 6-6 6"/></svg>
+      <span>Editor<span id="editor-badge" class="dot" hidden></span></span>
+    </button>
+    <button class="tab" data-tab="terminal" type="button">
+      <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.7"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="m6 9 3 3-3 3M12 15h5"/></svg>
+      <span>Terminal</span>
+    </button>
+    <button class="tab" data-tab="git" type="button">
+      <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.7"><circle cx="6" cy="5" r="2"/><circle cx="6" cy="19" r="2"/><circle cx="18" cy="7" r="2"/><path d="M6 7v10M18 9c0 4-6 3-6 8"/></svg>
+      <span>Git<span id="git-badge" class="badge" hidden></span></span>
+    </button>
+    <button class="tab" data-tab="ai" type="button">
+      <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M12 3v3M12 18v3M3 12h3M18 12h3M5.6 5.6l2.1 2.1M16.3 16.3l2.1 2.1M18.4 5.6l-2.1 2.1M7.7 16.3l-2.1 2.1"/><circle cx="12" cy="12" r="4.2"/></svg>
+      <span>AI</span>
+    </button>
+  </nav>
+
+  <div id="modal-root"></div>
+  <div id="toast-root" class="toast-root"></div>
+
+  <script src="/vendor/codemirror/codemirror.js"></script>
+  <script src="/vendor/codemirror/simple.js"></script>
+  <script src="/vendor/codemirror/meta.js"></script>
+  <script src="/vendor/codemirror/shell.js"></script>
+  <script src="/vendor/codemirror/javascript.js"></script>
+  <script src="/vendor/codemirror/python.js"></script>
+  <script src="/vendor/codemirror/markdown.js"></script>
+  <script src="/vendor/codemirror/css.js"></script>
+  <script src="/vendor/codemirror/xml.js"></script>
+  <script src="/vendor/codemirror/htmlmixed.js"></script>
+  <script src="/vendor/codemirror/yaml.js"></script>
+  <script src="/vendor/codemirror/go.js"></script>
+  <script src="/vendor/codemirror/rust.js"></script>
+  <script src="/vendor/codemirror/diff.js"></script>
+  <script src="/vendor/codemirror/sql.js"></script>
+  <script src="/vendor/codemirror/toml.js"></script>
+  <script src="/vendor/codemirror/dockerfile.js"></script>
+  <script src="/vendor/xterm/xterm.js"></script>
+  <script src="/vendor/xterm/addon-fit.js"></script>
+  <script src="/js/api.js"></script>
+  <script src="/js/editor.js"></script>
+  <script src="/js/files.js"></script>
+  <script src="/js/terminal.js"></script>
+  <script src="/js/git.js"></script>
+  <script src="/js/chat.js"></script>
+  <script src="/js/settings.js"></script>
+  <script src="/js/app.js"></script>
+</body>
+</html>

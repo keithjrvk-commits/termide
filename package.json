@@ -1,0 +1,50 @@
+{
+  "name": "termide",
+  "version": "0.1.0",
+  "description": "Mobile-first web IDE for Android/Termux: editor, terminal, Git and AI agents in your browser",
+  "main": "server.js",
+  "bin": {
+    "termide": "bin/termide.js"
+  },
+  "scripts": {
+    "start": "node server.js",
+    "vendor": "node scripts/vendor.js",
+    "check": "node scripts/check.js",
+    "icons": "node scripts/icons.js",
+    "smoke": "node scripts/smoke.js"
+  },
+  "keywords": [
+    "ide",
+    "termux",
+    "android",
+    "terminal",
+    "opencode",
+    "claude",
+    "codex",
+    "pwa"
+  ],
+  "license": "MIT",
+  "engines": {
+    "node": ">=18"
+  },
+  "files": [
+    "bin/",
+    "src/",
+    "public/",
+    "server.js",
+    "README.md",
+    "LICENSE"
+  ],
+  "type": "commonjs",
+  "dependencies": {
+    "express": "^5.3.0",
+    "node-pty": "^1.1.0",
+    "ws": "^8.23.1"
+  },
+  "devDependencies": {
+    "@xterm/addon-fit": "^0.11.0",
+    "@xterm/xterm": "^6.0.0",
+    "codemirror": "^5.65.21",
+    "jsdom": "^31.0.1"
+  }
+}
