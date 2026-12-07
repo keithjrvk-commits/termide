@@ -1,6 +1,6 @@
 {
   "name": "termide",
-  "version": "0.3.0",
+  "version": "0.4.0",
   "description": "Mobile-first web IDE for Android/Termux: editor, terminal, Git and AI agents in your browser",
   "main": "server.js",
   "bin": {
@@ -45,6 +45,7 @@
     "@xterm/addon-fit": "^0.11.0",
     "@xterm/xterm": "^6.0.0",
     "codemirror": "^5.65.21",
-    "jsdom": "^31.0.1"
+    "jsdom": "^31.0.1",
+    "terser": "^5.51.4"
   }
 }

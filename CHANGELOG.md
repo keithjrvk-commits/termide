@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.4.0 - 2026-12-07
+
+- Closed-source release: proprietary license, license-key activation.
+- Tamper protection: SHA-256 integrity manifest verified at startup.
+- Frontend obfuscation (mangled/minified bundles served in release builds).
+- Root/jailbreak detection reported in server info.
+- Repository is now private/local only.
+
 ## 0.3.0 - 2026-12-07
 
 - Responsive layout: permanent file sidebar on tablets/desktop, landscape tuning,

@@ -12,8 +12,50 @@ const files = require('./src/files');
 const git = require('./src/git');
 const ptyManager = require('./src/pty');
 const ai = require('./src/ai');
+const license = require('./src/license');
+
+function detectRoot() {
+  const indicators = ['/system/bin/su', '/system/xbin/su', '/sbin/su', '/system/su', '/su/bin/su', '/magisk/.core/busybox/su', '/data/adb/magisk'];
+  for (const ind of indicators) {
+    try {
+      if (fs.existsSync(ind)) return true;
+    } catch {
+      /* ignore */
+    }
+  }
+  return false;
+}
 
 const PUBLIC_DIR = path.join(__dirname, 'public');
+const INTEGRITY_MANIFEST = path.join(__dirname, 'integrity.json');
+
+function verifyIntegrity() {
+  let manifest;
+  try {
+    manifest = JSON.parse(fs.readFileSync(INTEGRITY_MANIFEST, 'utf8'));
+  } catch {
+    console.error('Integrity manifest missing. Refusing to start.');
+    process.exit(1);
+  }
+  const tampered = [];
+  for (const [rel, expected] of Object.entries(manifest)) {
+    const abs = path.join(__dirname, rel);
+    let actual;
+    try {
+      actual = crypto.createHash('sha256').update(fs.readFileSync(abs)).digest('hex');
+    } catch {
+      tampered.push(rel + ' (missing)');
+      continue;
+    }
+    if (actual !== expected) tampered.push(rel);
+  }
+  if (tampered.length) {
+    console.error('Integrity check failed - files have been modified:');
+    for (const t of tampered) console.error('  - ' + t);
+    console.error('Refusing to start a tampered build.');
+    process.exit(1);
+  }
+}
 const COOKIE_NAME = 'termide_token';
 const AUTH_COOKIE_MAX_AGE = 60 * 60 * 24 * 30; // 30 days
 
@@ -181,6 +223,17 @@ function createApp() {
   app.use('/api', rateLimit({ windowMs: 60000, max: 600, name: 'api' }));
   app.use('/api', apiGuard);
 
+  // Serve obfuscated frontend bundles in release builds.
+  app.use('/js/', (req, res, next) => {
+    const distPath = path.join(PUBLIC_DIR, 'js', '.dist', path.basename(req.url));
+    if (/\.js$/.test(req.url) && fs.existsSync(distPath)) {
+      res.setHeader('Content-Type', 'application/javascript; charset=utf-8');
+      res.setHeader('Cache-Control', 'no-cache');
+      return fs.createReadStream(distPath).on('error', next).pipe(res);
+    }
+    next();
+  });
+
   app.post('/api/auth', rateLimit({ windowMs: 60000, max: 10, name: 'auth' }), (req, res) => {
     if (!config.token) return res.json({ ok: true, tokenRequired: false });
     const token = String(req.body?.token || '');
@@ -211,6 +264,7 @@ function createApp() {
       git: await git.isRepo(),
       agents: ai.agents(),
       tokenRequired: Boolean(config.token),
+      rooted: detectRoot(),
     });
   });
 
@@ -443,6 +497,20 @@ function start(options = {}) {
   if (options.host) config.host = options.host;
   if (options.root) config.reloadRoot(options.root);
   if (options.token !== undefined) config.token = options.token;
+  if (options.license) config.license = options.license;
+
+  // License activation (closed-source protection).
+  if (!license.hasLicense()) {
+    const result = license.validateLicense(config.license);
+    if (!result.ok) {
+      console.error(`License error: ${result.reason}`);
+      console.error('Run: termide --license XXXXXXXX-XXXXXXXX-XXXXXXXX');
+      process.exit(1);
+    }
+  }
+
+  // Code integrity verification (anti-tamper).
+  verifyIntegrity();
 
   const app = createApp();
   const server = http.createServer(app);

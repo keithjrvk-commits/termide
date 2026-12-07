@@ -78,6 +78,8 @@ async function main() {
           { role: 'agent', label: 'opencode', text: '**persisted** answer', time: Date.now(), status: 'done' },
         ])
       );
+      // Override window.fetch so T.api.get reaches the running server.
+      // `fetch` here resolves to Node's global fetch (no recursion).
       window.fetch = (url, options) => fetch(new URL(url, BASE), options);
 
       // Minimal media-query engine so responsive behavior can be tested.
