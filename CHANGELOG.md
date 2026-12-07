@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.5.0 - 2026-12-07
+
+- **Full visual redesign**: refined dark + light themes, real shadows, gradients,
+  smoother motion, better typography, responsive grid layout, mobile tuning.
+- **Onboarding**: first-run welcome screen.
+- **AI setup sheet**: per-agent status, install commands + docs, **model picker**
+  (real `opencode models` list where available, free-text model elsewhere),
+  provider API keys as environment variables, saved per agent.
+- Per-agent command templates support `{model}`; chosen model passed via
+  `--model` / `-m` for opencode, Codex and Claude.
+- Theme toggle (dark / light).
+
 ## 0.4.0 - 2026-12-07
 
 - Free to use: no license-key activation.

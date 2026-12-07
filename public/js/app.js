@@ -26,7 +26,9 @@ window.TermIDE = window.TermIDE || {};
     T.git.init();
     T.chat.init();
     T.settings.init();
+    T.setup.init();
     T.palette.init();
+    applyTheme(localStorage.getItem('termide.theme') || 'dark');
     T.chat.loadAgents(T.state.info.agents || []);
 
     bindTabs();
@@ -68,6 +70,13 @@ window.TermIDE = window.TermIDE || {};
     if (name === 'editor') T.editor.focus();
   }
   T.showTab = showTab;
+
+  function applyTheme(theme) {
+    document.body.classList.toggle('theme-light', theme === 'light');
+    document.querySelector('meta[name="theme-color"]')?.setAttribute('content', theme === 'light' ? '#f4f6f7' : '#0a0d10');
+    localStorage.setItem('termide.theme', theme);
+  }
+  T.applyTheme = applyTheme;
 
   function renderLayout() {
     const wide = isWide();

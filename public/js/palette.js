@@ -15,6 +15,7 @@ window.TermIDE = window.TermIDE || {};
       { label: 'Save current file', hint: 'Ctrl-S', run: () => T.editor.save() },
       { label: 'Refresh Git status', hint: 'git', run: () => T.git.refresh() },
       { label: 'Settings', hint: '', run: () => T.settings.open() },
+      { label: 'Set up AI models & providers', hint: '', run: () => T.setup.openSetup() },
       { label: 'Reload app', hint: '', run: () => location.reload() },
     ];
   }

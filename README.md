@@ -11,6 +11,7 @@ Free to use. Not open source - see [LICENSE.md](LICENSE.md).
 - Git panel: status, diffs, stage/unstage, commit, branches, pull/push
 - AI chat with streaming agent output
 - Installable PWA, responsive layout, command palette (Ctrl+K)
+- Light & dark themes, onboarding, AI model & provider setup
 
 ## Install (Termux)
 

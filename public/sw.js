@@ -1,5 +1,5 @@
 /* TermIDE service worker: app shell offline, API always live. */
-const CACHE = 'termide-shell-v2';
+const CACHE = 'termide-shell-v3';
 const ASSETS = [
   '/',
   '/index.html',
@@ -42,6 +42,7 @@ const ASSETS = [
   '/js/git.js',
   '/js/chat.js',
   '/js/settings.js',
+  '/js/setup.js',
   '/js/palette.js',
   '/js/app.js',
 ];

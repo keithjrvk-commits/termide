@@ -33,10 +33,35 @@ window.TermIDE = window.TermIDE || {};
     body.append(
       T.el('div', { class: 'section-title', style: 'padding-left:0' }, 'Appearance'),
       T.el('div', { class: 'field' }, T.el('label', {}, 'Editor font size'), editorFont),
-      T.el('div', { class: 'field' }, T.el('label', {}, 'Terminal font size'), termFont)
+      T.el('div', { class: 'field' }, T.el('label', {}, 'Terminal font size'), termFont),
+      T.el('div', { class: 'field' },
+        T.el('label', {}, 'Theme'),
+        (() => {
+          const select = T.el('select', {},
+            T.el('option', { value: 'dark' }, 'Dark'),
+            T.el('option', { value: 'light' }, 'Light')
+          );
+          select.value = localStorage.getItem('termide.theme') || 'dark';
+          select.addEventListener('change', () => T.applyTheme(select.value));
+          return select;
+        })()
+      )
     );
 
     body.append(T.el('div', { class: 'section-title', style: 'padding-left:0' }, 'AI agent commands'));
+    body.append(
+      T.el('div', { class: 'field' },
+        T.el('button', {
+          class: 'btn ghost',
+          type: 'button',
+          style: 'justify-content:flex-start',
+          onclick: () => {
+            document.querySelector('.modal-backdrop:last-child')?.remove();
+            T.setup.openSetup();
+          },
+        }, 'AI models & providers\u2026')
+      )
+    );
     body.append(
       T.el('p', { class: 'hint' },
         'Each command runs in the workspace. Use {prompt} where the message goes.',

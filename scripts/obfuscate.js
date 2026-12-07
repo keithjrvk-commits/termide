@@ -20,6 +20,7 @@ const entries = [
   'git.js',
   'chat.js',
   'settings.js',
+  'setup.js',
   'palette.js',
   'app.js',
 ];

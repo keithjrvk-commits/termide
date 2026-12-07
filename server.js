@@ -347,6 +347,7 @@ function createApp() {
 
   // ---- AI agents ----
   app.get('/api/ai/agents', (req, res) => res.json(ai.agents()));
+  app.get('/api/ai/models', async (req, res) => res.json(await ai.listModels()));
   app.post('/api/ai/config', (req, res) => res.json(ai.saveAgents(req.body?.agents)));
   app.post('/api/ai/run', (req, res) => {
     const { agent, prompt } = req.body || {};
