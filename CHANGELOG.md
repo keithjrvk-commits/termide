@@ -1,5 +1,19 @@
 # Changelog
 
+## 0.3.0 - 2026-12-07
+
+- Responsive layout: permanent file sidebar on tablets/desktop, landscape tuning,
+  safe-area support and reduced-motion handling.
+- Command palette (`Ctrl/Cmd+K`) for tabs, actions and file jump.
+- Editor: search & replace dialog, bracket matching, auto-closing brackets and
+  active-line highlight.
+- Security hardening: Host validation (DNS rebinding), strict CSP and security
+  headers, HttpOnly cookie auth (token no longer stored in JS), rate limiting,
+  sandboxed raw file serving, symlink-aware workspace sandbox, and the token is
+  stripped from child shells/agents.
+- One-time token migration from the URL or old localStorage into the secure cookie.
+- Terminal resizing is clamped to sane bounds.
+
 ## 0.2.0 - 2026-12-07
 
 - File upload from phone storage and file download from the file browser.

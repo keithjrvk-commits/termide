@@ -1,4 +1,6 @@
 #!/usr/bin/env node
+const crypto = require('crypto');
+const fs = require('fs');
 const http = require('http');
 const os = require('os');
 const path = require('path');
@@ -12,6 +14,31 @@ const ptyManager = require('./src/pty');
 const ai = require('./src/ai');
 
 const PUBLIC_DIR = path.join(__dirname, 'public');
+const COOKIE_NAME = 'termide_token';
+const AUTH_COOKIE_MAX_AGE = 60 * 60 * 24 * 30; // 30 days
+
+// Media types that are safe to render inline in the browser.
+const INLINE_TYPES = {
+  png: 'image/png',
+  jpg: 'image/jpeg',
+  jpeg: 'image/jpeg',
+  gif: 'image/gif',
+  webp: 'image/webp',
+  bmp: 'image/bmp',
+  ico: 'image/x-icon',
+  avif: 'image/avif',
+  svg: 'image/svg+xml',
+  pdf: 'application/pdf',
+  mp4: 'video/mp4',
+  webm: 'video/webm',
+  mp3: 'audio/mpeg',
+  wav: 'audio/wav',
+  ogg: 'audio/ogg',
+  woff: 'font/woff',
+  woff2: 'font/woff2',
+  ttf: 'font/ttf',
+  otf: 'font/otf',
+};
 
 function originAllowed(req) {
   const origin = req.headers.origin;
@@ -23,20 +50,121 @@ function originAllowed(req) {
   }
 }
 
+function parseCookies(req) {
+  const out = {};
+  for (const part of (req.headers.cookie || '').split(';')) {
+    const index = part.indexOf('=');
+    if (index < 0) continue;
+    try {
+      out[part.slice(0, index).trim()] = decodeURIComponent(part.slice(index + 1).trim());
+    } catch {
+      /* malformed cookie */
+    }
+  }
+  return out;
+}
+
+function safeEqual(a, b) {
+  const bufA = Buffer.from(String(a));
+  const bufB = Buffer.from(String(b));
+  return bufA.length === bufB.length && crypto.timingSafeEqual(bufA, bufB);
+}
+
 function tokenAllowed(req, url) {
   if (!config.token) return true;
-  const fromQuery = url ? url.searchParams.get('token') : null;
-  const fromHeader = req.headers['x-termide-token'];
-  const fromCookie = (req.headers.cookie || '')
-    .split(';')
-    .map((c) => c.trim())
-    .find((c) => c.startsWith('termide_token='));
-  const cookieValue = fromCookie ? decodeURIComponent(fromCookie.split('=').slice(1).join('=')) : null;
-  return [fromQuery, fromHeader, cookieValue].includes(config.token);
+  const candidates = [
+    url ? url.searchParams.get('token') : null,
+    req.headers['x-termide-token'],
+    parseCookies(req)[COOKIE_NAME],
+  ].filter((value) => typeof value === 'string' && value.length);
+  return candidates.some((value) => safeEqual(value, config.token));
+}
+
+/** Blocks DNS-rebinding attacks: Host must be a name this server answers to. */
+function hostAllowed(req) {
+  const host = String(req.headers.host || '').toLowerCase();
+  if (!host) return true; // HTTP/1.0 or non-browser client
+  const hostname = host.replace(/:\d+$/, '').replace(/^\[|\]$/g, '');
+  const allowed = new Set([
+    'localhost',
+    '127.0.0.1',
+    '::1',
+    os.hostname().toLowerCase(),
+    ...config.allowedHosts,
+  ]);
+  if (config.host !== '0.0.0.0') {
+    allowed.add(config.host.toLowerCase());
+  } else {
+    for (const list of Object.values(os.networkInterfaces())) {
+      for (const iface of list || []) if (iface.address) allowed.add(iface.address.toLowerCase());
+    }
+  }
+  return allowed.has(hostname);
+}
+
+function hostGuard(req, res, next) {
+  if (!hostAllowed(req)) {
+    return res.status(403).json({ error: 'host not allowed - add it with TERMIDE_ALLOWED_HOSTS' });
+  }
+  next();
+}
+
+const CSP = [
+  "default-src 'self'",
+  "script-src 'self'",
+  "style-src 'self' 'unsafe-inline'",
+  "img-src 'self' data: blob:",
+  "font-src 'self' data:",
+  "media-src 'self' blob:",
+  "connect-src 'self' ws: wss:",
+  "object-src 'none'",
+  "frame-ancestors 'none'",
+  "base-uri 'none'",
+  "form-action 'none'",
+].join('; ');
+
+function securityHeaders(req, res, next) {
+  res.setHeader('Content-Security-Policy', CSP);
+  res.setHeader('X-Content-Type-Options', 'nosniff');
+  res.setHeader('X-Frame-Options', 'DENY');
+  res.setHeader('Referrer-Policy', 'no-referrer');
+  res.setHeader('Cross-Origin-Opener-Policy', 'same-origin');
+  res.setHeader(
+    'Permissions-Policy',
+    'camera=(), microphone=(), geolocation=(), usb=(), payment=(), magnetometer=(), gyroscope=()'
+  );
+  next();
+}
+
+function rateLimit({ windowMs, max, name }) {
+  const hits = new Map();
+  const timer = setInterval(() => {
+    const cutoff = Date.now() - windowMs;
+    for (const [key, entry] of hits) if (entry.start < cutoff) hits.delete(key);
+  }, windowMs);
+  timer.unref();
+  return (req, res, next) => {
+    const key = req.socket.remoteAddress || 'unknown';
+    const now = Date.now();
+    let entry = hits.get(key);
+    if (!entry || now - entry.start > windowMs) {
+      entry = { start: now, count: 0 };
+      hits.set(key, entry);
+    }
+    entry.count++;
+    if (entry.count > max) {
+      res.setHeader('Retry-After', String(Math.ceil((entry.start + windowMs - now) / 1000)));
+      return res.status(429).json({ error: `rate limit exceeded (${name})` });
+    }
+    next();
+  };
 }
 
 function apiGuard(req, res, next) {
-  if (!tokenAllowed(req)) return res.status(401).json({ error: 'invalid or missing token' });
+  const isAuth = req.path === '/auth';
+  if (!isAuth && !tokenAllowed(req)) {
+    return res.status(401).json({ error: 'invalid or missing token', locked: true });
+  }
   if (!['GET', 'HEAD', 'OPTIONS'].includes(req.method) && !originAllowed(req)) {
     return res.status(403).json({ error: 'cross-origin request blocked' });
   }
@@ -46,9 +174,30 @@ function apiGuard(req, res, next) {
 function createApp() {
   const app = express();
   app.disable('x-powered-by');
+  app.use(hostGuard);
+  app.use(securityHeaders);
   app.use(express.json({ limit: '6mb' }));
 
+  app.use('/api', rateLimit({ windowMs: 60000, max: 600, name: 'api' }));
   app.use('/api', apiGuard);
+
+  app.post('/api/auth', rateLimit({ windowMs: 60000, max: 10, name: 'auth' }), (req, res) => {
+    if (!config.token) return res.json({ ok: true, tokenRequired: false });
+    const token = String(req.body?.token || '');
+    if (!token || !safeEqual(token, config.token)) {
+      return res.status(401).json({ error: 'invalid token' });
+    }
+    res.setHeader(
+      'Set-Cookie',
+      `${COOKIE_NAME}=${encodeURIComponent(token)}; Path=/; HttpOnly; SameSite=Strict; Max-Age=${AUTH_COOKIE_MAX_AGE}`
+    );
+    res.json({ ok: true });
+  });
+
+  app.delete('/api/auth', (req, res) => {
+    res.setHeader('Set-Cookie', `${COOKIE_NAME}=; Path=/; HttpOnly; SameSite=Strict; Max-Age=0`);
+    res.json({ ok: true });
+  });
 
   app.get('/api/info', async (req, res) => {
     res.json({
@@ -86,18 +235,25 @@ function createApp() {
     res.json(await files.remove(String(req.body?.path || '')));
   });
 
-  // Raw bytes: used for previews (images) and downloads.
+  // Raw bytes: used for previews (images, media) and downloads.
+  // Anything that is not a known-safe media type is forced to download so a
+  // workspace file can never execute as a same-origin page.
   app.get('/api/files/raw', async (req, res, next) => {
     try {
       const abs = files.safePath(String(req.query.path || ''));
       const stat = await fsp.stat(abs);
       if (!stat.isFile()) throw new files.HttpError(400, 'not a file');
+      const ext = path.extname(abs).slice(1).toLowerCase();
+      const inlineType = req.query.download ? null : INLINE_TYPES[ext];
+      const name = path.basename(abs).replace(/["\\\r\n]/g, '');
       res.setHeader('Cache-Control', 'no-store');
-      if (req.query.download) {
-        const name = path.basename(abs).replace(/["\\\r\n]/g, '');
-        res.setHeader('Content-Disposition', `attachment; filename="${name}"`);
-      }
-      res.sendFile(abs, { dotfiles: 'allow' }, (err) => err && next(err));
+      res.setHeader('X-Content-Type-Options', 'nosniff');
+      res.setHeader('Content-Security-Policy', "sandbox; default-src 'none'; style-src 'unsafe-inline'; img-src 'self' data:");
+      res.setHeader('Content-Disposition', `${inlineType ? 'inline' : 'attachment'}; filename="${name}"`);
+      res.setHeader('Content-Type', inlineType || 'application/octet-stream');
+      res.setHeader('Content-Length', stat.size);
+      if (req.method === 'HEAD') return res.end();
+      fs.createReadStream(abs).on('error', next).pipe(res);
     } catch (err) {
       next(err);
     }
@@ -106,8 +262,12 @@ function createApp() {
   // Upload one file as raw bytes with its name in x-filename.
   app.post('/api/files/upload', express.raw({ type: 'application/octet-stream', limit: '50mb' }), async (req, res) => {
     const dir = String(req.query.path || '').replace(/\/+$/, '');
-    const name = path.basename(String(req.headers['x-filename'] || '')).trim();
-    if (!name) throw new files.HttpError(400, 'x-filename header required');
+    const name = path
+      .basename(String(req.headers['x-filename'] || ''))
+      .replace(/[\u0000-\u001f<>:"/\\|?*]/g, '_')
+      .trim()
+      .slice(0, 200);
+    if (!name || name === '.' || name === '..') throw new files.HttpError(400, 'valid x-filename header required');
     const target = dir ? `${dir}/${name}` : name;
     res.json(await files.writeBuffer(target, req.body));
   });
@@ -212,7 +372,7 @@ function attachTerminalWs(server) {
       socket.destroy();
       return;
     }
-    if (!tokenAllowed(req, url) || !originAllowed(req)) {
+    if (!tokenAllowed(req, url) || !originAllowed(req) || !hostAllowed(req)) {
       socket.write('HTTP/1.1 403 Forbidden\r\n\r\n');
       socket.destroy();
       return;
@@ -292,7 +452,15 @@ function start(options = {}) {
     const shown = config.host === '0.0.0.0' ? '127.0.0.1' : config.host;
     console.log(`TermIDE ${config.version} running at http://${shown}:${config.port}`);
     console.log(`Workspace: ${config.root}`);
-    if (config.host === '0.0.0.0') console.log('Reachable from your LAN at this port.');
+    if (config.host === '0.0.0.0') {
+      for (const list of Object.values(os.networkInterfaces())) {
+        for (const iface of list || []) {
+          if (iface.family === 'IPv4' && !iface.internal) {
+            console.log(`  also reachable at http://${iface.address}:${config.port}`);
+          }
+        }
+      }
+    }
     if (config.token) console.log('Token protection is ON.');
   });
 

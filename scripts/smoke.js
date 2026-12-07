@@ -79,19 +79,50 @@ async function main() {
         ])
       );
       window.fetch = (url, options) => fetch(new URL(url, BASE), options);
+
+      // Minimal media-query engine so responsive behavior can be tested.
+      let viewportWidth = 400;
+      const mediaLists = [];
+      const matchesQuery = (query) => {
+        const min = query.match(/min-width:\s*(\d+)px/);
+        if (min) return viewportWidth >= Number(min[1]);
+        return false;
+      };
+      const makeMediaList = (query) => {
+        const listeners = [];
+        const mql = {
+          media: query,
+          get matches() {
+            return matchesQuery(query);
+          },
+          addEventListener(type, fn) {
+            if (type === 'change') listeners.push(fn);
+          },
+          removeEventListener() {},
+          addListener(fn) {
+            listeners.push(fn);
+          },
+          removeListener() {},
+          onchange: null,
+          dispatchEvent() {
+            return false;
+          },
+          emit() {
+            for (const fn of listeners) fn({ matches: mql.matches, media: query });
+          },
+        };
+        mediaLists.push(mql);
+        return mql;
+      };
+      window.matchMedia = makeMediaList;
+      window.__setViewport = (width) => {
+        viewportWidth = width;
+        // Only notify layout media queries; xterm has internal ones that are
+        // meaningless outside a real browser.
+        for (const mql of mediaLists) if (mql.media.includes('min-width')) mql.emit();
+      };
+
       window.WebSocket = FakeWebSocket;
-      window.matchMedia = (query) => ({
-        matches: false,
-        media: query,
-        onchange: null,
-        addListener() {},
-        removeListener() {},
-        addEventListener() {},
-        removeEventListener() {},
-        dispatchEvent() {
-          return false;
-        },
-      });
     },
   });
   const { window } = dom;
@@ -165,6 +196,33 @@ async function main() {
     if (panel.hidden) check(`tab ${name}`, false, 'panel not visible');
   }
   check('all tabs switch', true);
+
+  // Editor search addon.
+  check('editor search addon', typeof window.CodeMirror.commands.findPersistent === 'function');
+
+  // Command palette.
+  T().palette.open();
+  await sleep(80);
+  const paletteInput = document.querySelector('.palette-input');
+  check('command palette opens', Boolean(paletteInput));
+  if (paletteInput) {
+    paletteInput.value = 'git';
+    paletteInput.dispatchEvent(new window.Event('input', { bubbles: true }));
+    await sleep(80);
+    check(
+      'palette filters commands',
+      [...document.querySelectorAll('.palette-item')].some((item) => /Git/i.test(item.textContent))
+    );
+  }
+  document.querySelector('.modal-backdrop')?.remove();
+
+  // Responsive layout: wide screens get a permanent file sidebar.
+  window.__setViewport(1200);
+  await sleep(100);
+  check('wide layout sidebar', document.body.classList.contains('wide') && !document.getElementById('panel-files').hidden);
+  window.__setViewport(400);
+  await sleep(100);
+  check('narrow layout restored', !document.body.classList.contains('wide'));
 
   await sleep(300);
   check('no page errors', pageErrors.length === 0, pageErrors.slice(0, 4).join(' | '));

@@ -16,6 +16,9 @@ phone and gives you a full coding environment in the browser:
   templates are configurable.
 - **Installable PWA**: add it to your home screen and it opens like a native app,
   with the shell cached for offline use.
+- **Command palette** (`Ctrl/Cmd+K`) for quick tab switching, actions and file jump.
+- **Responsive**: bottom tab bar on phones, permanent file sidebar on tablets and
+  desktops, tuned for landscape and safe-area insets.
 
 Everything runs locally on your device. No accounts, no cloud, no telemetry.
 
@@ -58,7 +61,8 @@ termide [options]
 Open `http://127.0.0.1:4269` in Chrome on the phone, then use the browser menu and
 choose **Add to Home screen** to install it as an app.
 
-Environment variables: `TERMIDE_PORT`, `TERMIDE_HOST`, `TERMIDE_ROOT`, `TERMIDE_TOKEN`.
+Environment variables: `TERMIDE_PORT`, `TERMIDE_HOST`, `TERMIDE_ROOT`, `TERMIDE_TOKEN`,
+`TERMIDE_ALLOWED_HOSTS` (comma-separated extra host names when you use a custom domain).
 
 ### AI agents
 
@@ -78,15 +82,37 @@ between messages, or point an entry at your own script. Settings are stored in
 
 ## Security
 
-TermIDE listens on `127.0.0.1` by default, so only apps on the phone can reach it.
-If you bind to `0.0.0.0` (LAN), set a token:
+TermIDE is a local tool, so it is hardened rather than obfuscated:
+
+- **Localhost by default** - it listens on `127.0.0.1`, so only apps on the phone
+  can reach it.
+- **Token protection** - with `--token` / `TERMIDE_TOKEN`, the token is exchanged
+  for an `HttpOnly`, `SameSite=Strict` cookie. It is never stored in JavaScript
+  storage, and the WS/API only accept it from the cookie, header or query.
+- **DNS-rebinding protection** - the `Host` header must be a name this server
+  actually answers to (`TERMIDE_ALLOWED_HOSTS` adds more).
+- **Browser hardening** - strict Content-Security-Policy, `nosniff`,
+  frame denial, no-referrer and a minimal Permissions-Policy.
+- **Safe file serving** - workspace files are served with a sandbox CSP and
+  unknown/dangerous types (HTML, JS, XML, ...) are forced to download, so a
+  malicious file can never execute as a same-origin page. Only images, media,
+  PDFs and fonts render inline.
+- **Workspace sandbox** - every file operation is confined to the workspace
+  root, including symlink resolution, and the access token is stripped from
+  child shells and agents.
+- **Rate limiting** on the API and on token attempts.
+
+This app is open source and runs on hardware you own, so there is no DRM or
+"anti-crack" layer - anyone holding the unlocked device can read its files.
+The protections above defend against network attackers and sandbox escapes,
+not the device owner. Use your phone lock screen, keep the server on localhost
+or behind a token, and update it from this repository.
+
+If you bind to `0.0.0.0` (LAN), always set a token:
 
 ```bash
 termide --host 0.0.0.0 --token "$(head -c 12 /dev/urandom | base64)"
 ```
-
-Cross-origin requests and browser pages from other origins are rejected, and file
-operations are confined to the workspace root.
 
 ## How it works
 

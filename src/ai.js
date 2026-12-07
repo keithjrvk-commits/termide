@@ -58,10 +58,12 @@ function run({ agent, prompt, onChunk, onDone }) {
   if (!meta.available) throw new HttpError(400, `"${meta.command.split(/\s+/)[0]}" is not installed`);
 
   const command = meta.command.replace(/\{prompt\}/g, shq(prompt));
+  const childEnv = { ...process.env };
+  delete childEnv.TERMIDE_TOKEN;
   const child = spawn('sh', ['-c', command], {
     cwd: config.root,
     env: {
-      ...process.env,
+      ...childEnv,
       TERM: 'dumb',
       NO_COLOR: '1',
       FORCE_COLOR: '0',

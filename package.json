@@ -1,6 +1,6 @@
 {
   "name": "termide",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "description": "Mobile-first web IDE for Android/Termux: editor, terminal, Git and AI agents in your browser",
   "main": "server.js",
   "bin": {

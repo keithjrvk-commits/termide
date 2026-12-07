@@ -14,6 +14,10 @@ const config = {
   host: process.env.TERMIDE_HOST || '127.0.0.1',
   root: defaultRoot(),
   token: process.env.TERMIDE_TOKEN || '',
+  allowedHosts: (process.env.TERMIDE_ALLOWED_HOSTS || '')
+    .split(',')
+    .map((s) => s.trim().toLowerCase())
+    .filter(Boolean),
   userConfigPath: path.join(os.homedir(), '.termide', 'config.json'),
 };
 

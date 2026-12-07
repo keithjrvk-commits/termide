@@ -161,10 +161,7 @@ window.TermIDE = window.TermIDE || {};
     try {
       const res = await fetch('/api/ai/run', {
         method: 'POST',
-        headers: {
-          'content-type': 'application/json',
-          ...(T.api.getToken() ? { 'x-termide-token': T.api.getToken() } : {}),
-        },
+        headers: { 'content-type': 'application/json' },
         body: JSON.stringify({ agent: agent.id, prompt }),
         signal: controller.signal,
       });

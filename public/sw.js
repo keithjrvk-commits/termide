@@ -1,5 +1,5 @@
 /* TermIDE service worker: app shell offline, API always live. */
-const CACHE = 'termide-shell-v1';
+const CACHE = 'termide-shell-v2';
 const ASSETS = [
   '/',
   '/index.html',
@@ -10,6 +10,13 @@ const ASSETS = [
   '/vendor/codemirror/codemirror.js',
   '/vendor/codemirror/codemirror.css',
   '/vendor/codemirror/simple.js',
+  '/vendor/codemirror/dialog.js',
+  '/vendor/codemirror/dialog.css',
+  '/vendor/codemirror/search.js',
+  '/vendor/codemirror/searchcursor.js',
+  '/vendor/codemirror/matchbrackets.js',
+  '/vendor/codemirror/closebrackets.js',
+  '/vendor/codemirror/active-line.js',
   '/vendor/codemirror/meta.js',
   '/vendor/codemirror/shell.js',
   '/vendor/codemirror/javascript.js',
@@ -35,6 +42,7 @@ const ASSETS = [
   '/js/git.js',
   '/js/chat.js',
   '/js/settings.js',
+  '/js/palette.js',
   '/js/app.js',
 ];
 

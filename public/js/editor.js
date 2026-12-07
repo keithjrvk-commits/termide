@@ -38,11 +38,20 @@ window.TermIDE = window.TermIDE || {};
       indentUnit: 2,
       tabSize: 2,
       viewportMargin: 30,
+      matchBrackets: true,
+      autoCloseBrackets: true,
+      styleActiveLine: true,
       extraKeys: {
         'Ctrl-S': () => save(),
         'Cmd-S': () => save(),
         'Ctrl-/': 'toggleComment',
         'Cmd-/': 'toggleComment',
+        'Ctrl-F': 'findPersistent',
+        'Cmd-F': 'findPersistent',
+        'Ctrl-G': 'findNext',
+        'Shift-Ctrl-G': 'findPrev',
+        'Shift-Ctrl-F': 'replace',
+        'Shift-Ctrl-R': 'replaceAll',
       },
     });
     cm.setSize('100%', '100%');

@@ -5,9 +5,13 @@ window.TermIDE = window.TermIDE || {};
   T.state = { info: null };
 
   let installEvent = null;
+  let currentTab = 'files';
+  const wideQuery = window.matchMedia('(min-width: 1000px)');
+  const isWide = () => wideQuery.matches;
 
   async function boot() {
     try {
+      await T.api.authReady;
       T.state.info = await T.api.get('/info');
     } catch (err) {
       T.state.info = {};
@@ -22,6 +26,7 @@ window.TermIDE = window.TermIDE || {};
     T.git.init();
     T.chat.init();
     T.settings.init();
+    T.palette.init();
     T.chat.loadAgents(T.state.info.agents || []);
 
     bindTabs();
@@ -45,22 +50,37 @@ window.TermIDE = window.TermIDE || {};
     for (const btn of document.querySelectorAll('#tabbar .tab')) {
       btn.addEventListener('click', () => showTab(btn.dataset.tab));
     }
+    wideQuery.addEventListener('change', () => {
+      if (isWide() && currentTab === 'files') currentTab = 'editor';
+      renderLayout();
+      T.terminal.fitActive();
+    });
   }
 
   function showTab(name) {
+    if (name === 'files' && isWide()) name = 'editor';
+    currentTab = name;
     localStorage.setItem('termide.tab', name);
-    for (const btn of document.querySelectorAll('#tabbar .tab')) {
-      btn.classList.toggle('active', btn.dataset.tab === name);
-    }
-    for (const panel of document.querySelectorAll('.panel')) {
-      panel.hidden = panel.dataset.panel !== name;
-    }
+    renderLayout();
     if (name === 'files') T.files.onShow();
     if (name === 'git') T.git.onShow();
     if (name === 'terminal') T.terminal.onShow();
     if (name === 'editor') T.editor.focus();
   }
   T.showTab = showTab;
+
+  function renderLayout() {
+    const wide = isWide();
+    document.body.classList.toggle('wide', wide);
+    for (const btn of document.querySelectorAll('#tabbar .tab')) {
+      btn.classList.toggle('active', btn.dataset.tab === currentTab);
+    }
+    for (const panel of document.querySelectorAll('.panel')) {
+      const name = panel.dataset.panel;
+      // On wide screens the file browser is a permanent sidebar.
+      panel.hidden = name === 'files' ? !wide && currentTab !== 'files' : name !== currentTab;
+    }
+  }
 
   document.addEventListener('termide:file-saved', () => {
     if (T.git) T.git.refresh();

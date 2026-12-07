@@ -44,13 +44,16 @@ function createSession({ kind = 'shell', cols = 80, rows = 24, cwd = '' }) {
 
   const workdir = safePath(cwd);
   const id = `pty-${Date.now().toString(36)}-${++counter}`;
+  // Never leak the access token into shells/agents.
+  const childEnv = { ...process.env };
+  delete childEnv.TERMIDE_TOKEN;
   const child = pty.spawn(command, preset.args(), {
     name: 'xterm-256color',
     cols: Math.max(10, Math.min(400, Number(cols) || 80)),
     rows: Math.max(4, Math.min(200, Number(rows) || 24)),
     cwd: workdir,
     env: {
-      ...process.env,
+      ...childEnv,
       TERM: 'xterm-256color',
       COLORTERM: 'truecolor',
       TERMIDE: '1',

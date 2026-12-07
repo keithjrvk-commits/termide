@@ -162,7 +162,6 @@ window.TermIDE = window.TermIDE || {};
       try {
         const body = await file.arrayBuffer();
         const headers = { 'content-type': 'application/octet-stream', 'x-filename': file.name };
-        if (T.api.getToken()) headers['x-termide-token'] = T.api.getToken();
         const res = await fetch(`/api/files/upload?path=${encodeURIComponent(cwd)}`, { method: 'POST', headers, body });
         if (!res.ok) {
           const data = await res.json().catch(() => ({}));

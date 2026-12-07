@@ -47,6 +47,18 @@ window.TermIDE = window.TermIDE || {};
     brightWhite: '#ffffff',
   };
 
+  function safeFit(session) {
+    try {
+      const dims = session.fit.proposeDimensions?.();
+      if (!dims || !Number.isFinite(dims.cols) || !Number.isFinite(dims.rows)) return;
+      const cols = Math.max(10, Math.min(400, Math.floor(dims.cols)));
+      const rows = Math.max(4, Math.min(200, Math.floor(dims.rows)));
+      if (cols !== session.term.cols || rows !== session.term.rows) session.term.resize(cols, rows);
+    } catch {
+      /* host hidden or not measurable */
+    }
+  }
+
   function init() {
     document.getElementById('terminal-new').addEventListener('click', openMenu);
     document.getElementById('terminal-empty-new').addEventListener('click', () => newSession({ kind: 'shell' }));
@@ -118,7 +130,7 @@ window.TermIDE = window.TermIDE || {};
     sessions.set(key, session);
 
     ws.addEventListener('open', () => {
-      fit.fit();
+      safeFit(session);
       term.focus();
     });
     ws.addEventListener('message', (event) => {
@@ -174,11 +186,7 @@ window.TermIDE = window.TermIDE || {};
     for (const [id, s] of sessions) s.host.classList.toggle('active', id === key);
     renderTabs();
     requestAnimationFrame(() => {
-      try {
-        session.fit.fit();
-      } catch {
-        /* host not visible yet */
-      }
+      safeFit(session);
       session.term.focus();
     });
   }
@@ -230,11 +238,7 @@ window.TermIDE = window.TermIDE || {};
   function fitActive() {
     const session = sessions.get(activeKey);
     if (!session) return;
-    try {
-      session.fit.fit();
-    } catch {
-      /* ignore */
-    }
+    safeFit(session);
   }
 
   function onShow() {
@@ -246,11 +250,7 @@ window.TermIDE = window.TermIDE || {};
     localStorage.setItem('termide.termFont', String(px));
     for (const session of sessions.values()) {
       session.term.options.fontSize = px;
-      try {
-        session.fit.fit();
-      } catch {
-        /* host hidden */
-      }
+      safeFit(session);
     }
     return px;
   }

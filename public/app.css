@@ -593,3 +593,125 @@ b, strong { color: #fff; font-weight: 600; }
   .sheet { border-radius: 18px; margin-bottom: 8vh; }
   .modal-backdrop { align-items: center; }
 }
+
+/* ---------- polish ---------- */
+button:focus-visible,
+input:focus-visible,
+textarea:focus-visible,
+[role="button"]:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+}
+* {
+  scrollbar-width: thin;
+  scrollbar-color: #2b3841 transparent;
+}
+::-webkit-scrollbar { width: 8px; height: 8px; }
+::-webkit-scrollbar-thumb { background: #2b3841; border-radius: 4px; }
+::-webkit-scrollbar-track { background: transparent; }
+
+.panel:not([hidden]) { animation: panel-in 0.14s ease-out; }
+@keyframes panel-in {
+  from { opacity: 0; transform: translateY(3px); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.001ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.001ms !important;
+  }
+}
+
+/* ---------- wide screens: file browser becomes a sidebar ---------- */
+body.wide #main {
+  display: grid;
+  grid-template-columns: minmax(280px, 340px) minmax(0, 1fr);
+}
+body.wide #panel-files {
+  display: flex !important;
+  border-right: 1px solid var(--border);
+}
+body.wide .tab[data-tab="files"] { display: none; }
+body.wide .panel { max-width: none; margin: 0; border-left: 0; border-right: 0; }
+body.wide #tabbar { max-width: none; }
+body.wide #topbar { padding-left: 16px; }
+
+/* ---------- command palette ---------- */
+.palette { display: flex; flex-direction: column; gap: 8px; min-height: 40vh; }
+.palette-input {
+  width: 100%;
+  background: var(--elev);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 12px 14px;
+  outline: none;
+  font-family: var(--mono);
+  font-size: 14px;
+}
+.palette-input:focus { border-color: var(--accent-dim); }
+.palette-list { flex: 1; overflow-y: auto; max-height: 48dvh; margin: 0 -6px; }
+.palette-item {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  border: 0;
+  background: none;
+  color: var(--text-dim);
+  padding: 10px 12px;
+  border-radius: 8px;
+  text-align: left;
+  font-size: 13.5px;
+}
+.palette-item.active { background: var(--elev-2); color: var(--text); }
+.palette-item.active .palette-label { color: var(--accent); }
+.palette-hint {
+  margin-left: auto;
+  font-size: 10px;
+  font-family: var(--mono);
+  color: var(--muted);
+  border: 1px solid var(--border);
+  padding: 1px 6px;
+  border-radius: 999px;
+}
+.palette-empty { padding: 18px; text-align: center; color: var(--muted); font-size: 12px; }
+
+/* ---------- CodeMirror search dialog, dark ---------- */
+.CodeMirror-dialog {
+  background: var(--elev);
+  border-bottom: 1px solid var(--border);
+  color: var(--text);
+  padding: 6px 10px;
+  font-family: var(--mono);
+  font-size: 12px;
+}
+.CodeMirror-dialog input {
+  background: var(--bg);
+  border: 1px solid var(--border);
+  color: var(--text);
+  border-radius: 6px;
+  padding: 4px 8px;
+  font-family: var(--mono);
+  font-size: 12px;
+  outline: none;
+}
+.CodeMirror-dialog input:focus { border-color: var(--accent-dim); }
+.CodeMirror-dialog button {
+  background: var(--elev-2);
+  border: 1px solid var(--border);
+  color: var(--text-dim);
+  border-radius: 6px;
+  padding: 3px 8px;
+  font-size: 11px;
+}
+.CodeMirror-search-match { background: rgba(240, 182, 75, 0.25); border: 0; }
+
+/* ---------- landscape phones ---------- */
+@media (max-height: 480px) and (orientation: landscape) {
+  :root { --topbar-h: 40px; --tabbar-h: 50px; }
+  .brand-name { display: none; }
+  .empty-mark { display: none; }
+  .quick-keys { padding: 4px 6px; }
+  .empty-state p { display: none; }
+}

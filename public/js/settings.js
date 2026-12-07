@@ -8,6 +8,15 @@ window.TermIDE = window.TermIDE || {};
     document.getElementById('workspace-path').addEventListener('click', open);
   }
 
+  async function signOut() {
+    try {
+      await fetch('/api/auth', { method: 'DELETE' });
+    } catch {
+      /* offline */
+    }
+    location.reload();
+  }
+
   function open() {
     const info = T.state.info || {};
     const body = T.el('div', { class: 'sheet-body' });
@@ -43,11 +52,23 @@ window.TermIDE = window.TermIDE || {};
       body.append(T.el('div', { class: 'field' }, T.el('label', {}, agent.label), input));
     }
 
-    const tokenInput = T.el('input', { type: 'password', placeholder: info.tokenRequired ? 'token required' : 'not set (optional)', value: T.api.getToken() });
+    const securityRows = [
+      T.el('div', { class: 'field' },
+        T.el('label', {}, 'Token protection'),
+        T.el('div', { class: 'hint' },
+          info.tokenRequired
+            ? 'On - the token is kept in an HttpOnly cookie.'
+            : 'Off - the server listens on localhost unless you bind it elsewhere.'
+        )
+      ),
+    ];
+    if (info.tokenRequired) {
+      securityRows.push(T.el('button', { class: 'btn ghost small', type: 'button', onclick: signOut }, 'Sign out'));
+    }
 
     body.append(
-      T.el('div', { class: 'section-title', style: 'padding-left:0' }, 'Access token'),
-      T.el('div', { class: 'field' }, tokenInput)
+      T.el('div', { class: 'section-title', style: 'padding-left:0' }, 'Security'),
+      ...securityRows
     );
 
     body.append(
@@ -78,11 +99,6 @@ window.TermIDE = window.TermIDE || {};
               T.chat.loadAgents(saved);
               T.editor.setFontSize(editorFont.value);
               T.terminal.setFontSize(termFont.value);
-              if (tokenInput.value !== T.api.getToken()) {
-                T.api.setToken(tokenInput.value.trim());
-                location.reload();
-                return;
-              }
               T.toast('Settings saved', 'success', 1800);
             } catch (err) {
               T.toast(err.message, 'error', 4500);

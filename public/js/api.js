@@ -2,27 +2,37 @@
 window.TermIDE = window.TermIDE || {};
 (function () {
   const T = window.TermIDE;
-  const TOKEN_KEY = 'termide.token';
+  const LEGACY_TOKEN_KEY = 'termide.token';
 
-  // Pick up ?token= once, then keep it in localStorage.
-  const params = new URLSearchParams(location.search);
-  if (params.get('token')) {
-    localStorage.setItem(TOKEN_KEY, params.get('token'));
-    params.delete('token');
-    const qs = params.toString();
-    history.replaceState({}, '', location.pathname + (qs ? '?' + qs : '') + location.hash);
+  async function authenticate(token) {
+    try {
+      const res = await fetch('/api/auth', {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ token }),
+      });
+      return res.ok;
+    } catch {
+      return false;
+    }
   }
 
-  const getToken = () => localStorage.getItem(TOKEN_KEY) || '';
-  const setToken = (t) => {
-    if (t) localStorage.setItem(TOKEN_KEY, t);
-    else localStorage.removeItem(TOKEN_KEY);
-    // Keep a cookie in sync so <img> previews and download links authenticate.
-    document.cookie = t
-      ? `termide_token=${encodeURIComponent(t)}; path=/; SameSite=Strict`
-      : 'termide_token=; path=/; Max-Age=0; SameSite=Strict';
-  };
-  setToken(getToken());
+  // One-time migration: a token from the URL or an older localStorage entry is
+  // exchanged for an HttpOnly cookie and then removed from JS-visible storage.
+  const authReady = (async () => {
+    const params = new URLSearchParams(location.search);
+    const fromUrl = params.get('token');
+    const legacy = localStorage.getItem(LEGACY_TOKEN_KEY);
+    if (!fromUrl && !legacy) return null;
+    const ok = await authenticate(fromUrl || legacy);
+    localStorage.removeItem(LEGACY_TOKEN_KEY);
+    if (fromUrl) {
+      params.delete('token');
+      const qs = params.toString();
+      history.replaceState({}, '', location.pathname + (qs ? '?' + qs : '') + location.hash);
+    }
+    return ok;
+  })();
 
   let tokenPromptOpen = false;
   async function promptToken() {
@@ -36,15 +46,13 @@ window.TermIDE = window.TermIDE || {};
       confirmText: 'Unlock',
     });
     tokenPromptOpen = false;
-    if (value) {
-      setToken(value);
-      location.reload();
-    }
+    if (!value) return;
+    if (await authenticate(value)) location.reload();
+    else toast('Invalid token', 'error');
   }
 
   async function req(path, options = {}) {
     const headers = { ...(options.headers || {}) };
-    if (getToken()) headers['x-termide-token'] = getToken();
     let body = options.body;
     if (body !== undefined && typeof body !== 'string') {
       headers['content-type'] = 'application/json';
@@ -67,7 +75,6 @@ window.TermIDE = window.TermIDE || {};
     const proto = location.protocol === 'https:' ? 'wss:' : 'ws:';
     const url = new URL(`${proto}//${location.host}/ws/pty`);
     for (const [key, value] of Object.entries(query)) url.searchParams.set(key, value);
-    if (getToken()) url.searchParams.set('token', getToken());
     return url.toString();
   }
 
@@ -122,15 +129,17 @@ window.TermIDE = window.TermIDE || {};
   }
 
   // ---------- modal ----------
-  function modal({ title, body, actions = [], dismissible = true }) {
+  function modal({ title, body, actions = [], dismissible = true, onClose }) {
     const root = document.getElementById('modal-root');
     const bodyWrap = el('div', { class: 'sheet-body' });
     if (typeof body === 'string') bodyWrap.innerHTML = body;
     else if (body) bodyWrap.append(body);
 
     const close = () => {
+      if (!backdrop.isConnected) return;
       backdrop.remove();
       document.removeEventListener('keydown', onKey);
+      if (onClose) onClose();
     };
     const actionRow = el('div', { class: 'actions' });
     for (const action of actions) {
@@ -271,7 +280,7 @@ window.TermIDE = window.TermIDE || {};
     });
   }
 
-  T.api = { req, get, post, wsUrl, getToken, setToken };
+  T.api = { req, get, post, wsUrl, authenticate, authReady };
   T.el = el;
   T.esc = esc;
   T.fmtSize = fmtSize;

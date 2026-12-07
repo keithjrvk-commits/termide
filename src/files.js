@@ -20,6 +20,32 @@ function safePath(rel) {
   if (target !== root && !target.startsWith(root + path.sep)) {
     throw new HttpError(403, 'path outside workspace');
   }
+  // Follow symlinks on the nearest existing ancestor and verify the real
+  // location is still inside the workspace.
+  let probe = target;
+  let suffix = '';
+  while (!fs.existsSync(probe)) {
+    const parent = path.dirname(probe);
+    if (parent === probe) break;
+    suffix = suffix ? path.join(path.basename(probe), suffix) : path.basename(probe);
+    probe = parent;
+  }
+  let realProbe;
+  try {
+    realProbe = fs.realpathSync(probe);
+  } catch {
+    realProbe = probe;
+  }
+  let rootReal;
+  try {
+    rootReal = fs.realpathSync(root);
+  } catch {
+    rootReal = root;
+  }
+  const realTarget = suffix ? path.resolve(realProbe, suffix) : realProbe;
+  if (realTarget !== rootReal && !realTarget.startsWith(rootReal + path.sep)) {
+    throw new HttpError(403, 'path outside workspace');
+  }
   return target;
 }
 
