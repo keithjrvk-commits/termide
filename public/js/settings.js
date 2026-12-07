@@ -19,6 +19,14 @@ window.TermIDE = window.TermIDE || {};
       )
     );
 
+    const editorFont = T.el('input', { type: 'number', min: '10', max: '24', value: localStorage.getItem('termide.editorFont') || '13' });
+    const termFont = T.el('input', { type: 'number', min: '9', max: '20', value: localStorage.getItem('termide.termFont') || '13' });
+    body.append(
+      T.el('div', { class: 'section-title', style: 'padding-left:0' }, 'Appearance'),
+      T.el('div', { class: 'field' }, T.el('label', {}, 'Editor font size'), editorFont),
+      T.el('div', { class: 'field' }, T.el('label', {}, 'Terminal font size'), termFont)
+    );
+
     body.append(T.el('div', { class: 'section-title', style: 'padding-left:0' }, 'AI agent commands'));
     body.append(
       T.el('p', { class: 'hint' },
@@ -68,6 +76,8 @@ window.TermIDE = window.TermIDE || {};
               const saved = await T.api.post('/ai/config', { agents });
               T.state.info.agents = saved;
               T.chat.loadAgents(saved);
+              T.editor.setFontSize(editorFont.value);
+              T.terminal.setFontSize(termFont.value);
               if (tokenInput.value !== T.api.getToken()) {
                 T.api.setToken(tokenInput.value.trim());
                 location.reload();

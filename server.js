@@ -2,6 +2,7 @@
 const http = require('http');
 const os = require('os');
 const path = require('path');
+const fsp = require('fs/promises');
 const express = require('express');
 const { WebSocketServer } = require('ws');
 const config = require('./src/config');
@@ -83,6 +84,32 @@ function createApp() {
   });
   app.post('/api/files/delete', async (req, res) => {
     res.json(await files.remove(String(req.body?.path || '')));
+  });
+
+  // Raw bytes: used for previews (images) and downloads.
+  app.get('/api/files/raw', async (req, res, next) => {
+    try {
+      const abs = files.safePath(String(req.query.path || ''));
+      const stat = await fsp.stat(abs);
+      if (!stat.isFile()) throw new files.HttpError(400, 'not a file');
+      res.setHeader('Cache-Control', 'no-store');
+      if (req.query.download) {
+        const name = path.basename(abs).replace(/["\\\r\n]/g, '');
+        res.setHeader('Content-Disposition', `attachment; filename="${name}"`);
+      }
+      res.sendFile(abs, { dotfiles: 'allow' }, (err) => err && next(err));
+    } catch (err) {
+      next(err);
+    }
+  });
+
+  // Upload one file as raw bytes with its name in x-filename.
+  app.post('/api/files/upload', express.raw({ type: 'application/octet-stream', limit: '50mb' }), async (req, res) => {
+    const dir = String(req.query.path || '').replace(/\/+$/, '');
+    const name = path.basename(String(req.headers['x-filename'] || '')).trim();
+    if (!name) throw new files.HttpError(400, 'x-filename header required');
+    const target = dir ? `${dir}/${name}` : name;
+    res.json(await files.writeBuffer(target, req.body));
   });
   app.get('/api/files/search', async (req, res) => {
     res.json(await files.search(String(req.query.q || '')));

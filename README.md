@@ -3,15 +3,17 @@
 A mobile-first web IDE for Android / Termux. It runs as a small local server on your
 phone and gives you a full coding environment in the browser:
 
-- **File browser** with search across file names and contents, create / rename / delete.
-- **Code editor** (CodeMirror) with tabs, syntax highlighting for 15+ languages and
-  unsaved-change tracking.
+- **File browser** with search across file names and contents, create / rename / delete,
+  upload from phone storage, download and image previews.
+- **Code editor** (CodeMirror) with tabs, syntax highlighting for 15+ languages,
+  unsaved-change tracking and adjustable font size.
 - **Real terminal** (xterm.js + node-pty) with multiple tabs and one-tap presets for
   `opencode`, `codex`, `claude` and `antigravity` when they are installed.
 - **Git panel**: status, per-file diffs, stage / unstage / discard, commit, branch
   switch and create, pull and push.
 - **AI chat**: talks to your coding agents non-interactively and streams their answers
-  into a chat UI. Command templates are configurable.
+  into a chat UI. History survives reloads, answers can be copied, and command
+  templates are configurable.
 - **Installable PWA**: add it to your home screen and it opens like a native app,
   with the shell cached for offline use.
 

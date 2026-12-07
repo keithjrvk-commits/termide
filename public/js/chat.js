@@ -8,6 +8,7 @@ window.TermIDE = window.TermIDE || {};
   const messages = [];
   let running = null; // { controller, msg }
   let msgId = 0;
+  const STORE_KEY = 'termide.chat.v1';
 
   const STOP_SVG = '<svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor"><rect x="6" y="6" width="12" height="12" rx="2"/></svg>';
   const SEND_SVG = '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 12 20 4l-8 16-2-6z"/></svg>';
@@ -17,6 +18,7 @@ window.TermIDE = window.TermIDE || {};
     document.getElementById('ai-send').addEventListener('click', () => (running ? stop() : send()));
     document.getElementById('ai-clear').addEventListener('click', () => {
       messages.length = 0;
+      localStorage.removeItem(STORE_KEY);
       renderAll();
     });
     input.addEventListener('input', autoGrow);
@@ -27,6 +29,43 @@ window.TermIDE = window.TermIDE || {};
       if (!running) send();
     });
     setRunning(false);
+    loadMessages();
+    if (messages.length) {
+      document.querySelector('.ai-welcome')?.remove();
+      renderAll();
+    }
+  }
+
+  function saveMessages() {
+    try {
+      const data = messages.slice(-100).map((m) => ({
+        role: m.role,
+        text: (m.text || '').slice(0, 100000),
+        agent: m.agent,
+        label: m.label,
+        time: m.time,
+        status: m.status === 'running' ? 'stopped' : m.status,
+        error: m.error,
+        code: m.code,
+        duration: m.duration,
+      }));
+      localStorage.setItem(STORE_KEY, JSON.stringify(data));
+    } catch {
+      /* storage full - keep going */
+    }
+  }
+
+  function loadMessages() {
+    try {
+      const data = JSON.parse(localStorage.getItem(STORE_KEY) || '[]');
+      if (!Array.isArray(data)) return;
+      for (const m of data) {
+        if (!m || !m.role) continue;
+        messages.push({ ...m, id: ++msgId });
+      }
+    } catch {
+      /* corrupt entry - ignore */
+    }
   }
 
   function loadAgents(list) {
@@ -114,6 +153,7 @@ window.TermIDE = window.TermIDE || {};
     appendMessage(userMsg);
     appendMessage(agentMsg);
     scrollToBottom(true);
+    saveMessages();
 
     const controller = new AbortController();
     setRunning(true, { controller });
@@ -218,13 +258,34 @@ window.TermIDE = window.TermIDE || {};
       head.append(T.el('span', { class: 'who' }, 'You'), T.el('span', {}, clock(msg.time)));
       node.append(head, T.el('div', { class: 'bubble' }, msg.text));
     } else {
-      head.append(T.el('span', { class: 'who' }, msg.label || 'Agent'), T.el('span', {}, clock(msg.time)));
+      head.append(T.el('span', { class: 'who' }, msg.label || 'Agent'), T.el('span', {}, clock(msg.time)), copyButton(msg));
       const bubble = T.el('div', { class: 'bubble' });
-      if (msg.text) bubble.textContent = msg.text;
+      if (msg.text) {
+        if (msg.status === 'running') bubble.textContent = msg.text;
+        else bubble.innerHTML = md(msg.text);
+      }
+      if (msg.status === 'error' && msg.error) bubble.append(T.el('div', { class: 'err' }, `\u2717 ${msg.error}`));
       node.append(head, bubble, T.el('div', { class: 'msg-status' }));
       renderStatus(node, msg);
     }
     return node;
+  }
+
+  function copyButton(msg) {
+    return T.el('button', {
+      class: 'msg-copy',
+      type: 'button',
+      title: 'Copy',
+      ariaLabel: 'Copy message',
+      onclick: async () => {
+        try {
+          await navigator.clipboard.writeText(msg.text || '');
+          T.toast('Copied', 'success', 1200);
+        } catch {
+          T.toast('Copy not available', 'error', 2200);
+        }
+      },
+    }, '\u29C9');
   }
 
   function updateMessage(msg) {
@@ -241,6 +302,7 @@ window.TermIDE = window.TermIDE || {};
       }
       renderStatus(node, msg);
     }
+    saveMessages();
     scrollToBottom();
   }
 

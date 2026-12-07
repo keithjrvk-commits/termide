@@ -14,7 +14,15 @@ window.TermIDE = window.TermIDE || {};
   }
 
   const getToken = () => localStorage.getItem(TOKEN_KEY) || '';
-  const setToken = (t) => (t ? localStorage.setItem(TOKEN_KEY, t) : localStorage.removeItem(TOKEN_KEY));
+  const setToken = (t) => {
+    if (t) localStorage.setItem(TOKEN_KEY, t);
+    else localStorage.removeItem(TOKEN_KEY);
+    // Keep a cookie in sync so <img> previews and download links authenticate.
+    document.cookie = t
+      ? `termide_token=${encodeURIComponent(t)}; path=/; SameSite=Strict`
+      : 'termide_token=; path=/; Max-Age=0; SameSite=Strict';
+  };
+  setToken(getToken());
 
   let tokenPromptOpen = false;
   async function promptToken() {

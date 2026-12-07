@@ -58,10 +58,25 @@ window.TermIDE = window.TermIDE || {};
     });
     document.getElementById('editor-save').addEventListener('click', save);
     document.getElementById('editor-close').addEventListener('click', () => closePath(activePath));
+    applyFontSize(localStorage.getItem('termide.editorFont') || 13);
     renderTabs();
   }
 
+  function applyFontSize(size) {
+    const px = Math.max(10, Math.min(24, Number(size) || 13));
+    if (cm) {
+      cm.getWrapperElement().style.fontSize = `${px}px`;
+      cm.refresh();
+    }
+    localStorage.setItem('termide.editorFont', String(px));
+    return px;
+  }
+
   async function open(path, options = {}) {
+    if (T.files && T.files.isImage(path)) {
+      T.files.preview(path);
+      return;
+    }
     if (!docs.has(path)) {
       const file = await T.api.get(`/files/read?path=${encodeURIComponent(path)}`);
       const cmDoc = window.CodeMirror.Doc(file.content, modeFor(path) || 'text/plain');
@@ -191,5 +206,5 @@ window.TermIDE = window.TermIDE || {};
     document.getElementById('editor-badge').hidden = !anyDirty;
   }
 
-  T.editor = { init, open, save, closeActive: () => closePath(activePath), focus, docs };
+  T.editor = { init, open, save, closeActive: () => closePath(activePath), focus, setFontSize: applyFontSize, docs };
 })();

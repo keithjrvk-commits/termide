@@ -99,7 +99,7 @@ window.TermIDE = window.TermIDE || {};
     const term = new window.Terminal({
       cursorBlink: true,
       fontFamily: 'ui-monospace, "SF Mono", "Cascadia Code", "Roboto Mono", Menlo, Consolas, monospace',
-      fontSize: window.innerWidth < 420 ? 12 : 13,
+      fontSize: Number(localStorage.getItem('termide.termFont')) || (window.innerWidth < 420 ? 12 : 13),
       lineHeight: 1.2,
       scrollback: 8000,
       theme: THEME,
@@ -241,5 +241,19 @@ window.TermIDE = window.TermIDE || {};
     requestAnimationFrame(fitActive);
   }
 
-  T.terminal = { init, newSession, fitActive, onShow, sessions };
+  function setFontSize(size) {
+    const px = Math.max(9, Math.min(20, Number(size) || 13));
+    localStorage.setItem('termide.termFont', String(px));
+    for (const session of sessions.values()) {
+      session.term.options.fontSize = px;
+      try {
+        session.fit.fit();
+      } catch {
+        /* host hidden */
+      }
+    }
+    return px;
+  }
+
+  T.terminal = { init, newSession, fitActive, onShow, setFontSize, sessions };
 })();

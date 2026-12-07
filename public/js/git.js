@@ -89,12 +89,22 @@ window.TermIDE = window.TermIDE || {};
     }
 
     // Commit box
-    const commitBtn = T.el('button', { class: 'btn primary', type: 'button', onclick: doCommit }, staged.length ? `Commit ${staged.length} file${staged.length > 1 ? 's' : ''}` : 'Commit');
+    const commitBtn = T.el(
+      'button',
+      { class: 'btn primary', type: 'button', onclick: () => doCommit(false) },
+      staged.length ? `Commit ${staged.length} file${staged.length > 1 ? 's' : ''}` : 'Commit'
+    );
     commitBtn.disabled = !staged.length || busy;
     const input = T.el('textarea', { placeholder: 'Commit message', rows: '2', spellcheck: 'false' });
     input.value = commitDraft;
     input.addEventListener('input', () => (commitDraft = input.value));
-    body.append(T.el('div', { class: 'commit-box' }, input, T.el('div', { class: 'commit-row' }, commitBtn)));
+    const commitRow = T.el('div', { class: 'commit-row' }, commitBtn);
+    if (status.upstream) {
+      const pushBtn = T.el('button', { class: 'btn', type: 'button', onclick: () => doCommit(true) }, 'Commit & push');
+      pushBtn.disabled = !staged.length || busy;
+      commitRow.append(pushBtn);
+    }
+    body.append(T.el('div', { class: 'commit-box' }, input, commitRow));
 
     if (logEntries.length) {
       body.append(T.el('div', { class: 'section-title' }, 'History'));
@@ -179,12 +189,14 @@ window.TermIDE = window.TermIDE || {};
     }
   }
 
-  async function doCommit() {
+  async function doCommit(andPush) {
     if (busy) return;
     busy = true;
+    let ok = false;
     try {
-      const result = await T.api.post('/git/commit', { message: commitDraft });
+      await T.api.post('/git/commit', { message: commitDraft });
       commitDraft = '';
+      ok = true;
       T.toast('Committed', 'success', 2000);
       await refresh();
     } catch (err) {
@@ -193,6 +205,7 @@ window.TermIDE = window.TermIDE || {};
     } finally {
       busy = false;
     }
+    if (andPush && ok) await doPush();
   }
 
   async function doPull() {
@@ -291,31 +304,39 @@ window.TermIDE = window.TermIDE || {};
   }
 
   async function showDiff(file) {
-    try {
-      const stagedOnly = file.staged && !file.unstaged;
-      const data = await T.api.get(`/git/diff?staged=${stagedOnly ? 1 : 0}&path=${encodeURIComponent(file.path)}`);
-      const pre = T.el('div', { class: 'diff-view' });
-      const lines = (data.diff || '(no diff)').split('\n').slice(0, 2500);
-      for (const line of lines) {
-        let cls = '';
-        if (line.startsWith('@@')) cls = 'hunk';
-        else if (line.startsWith('+') && !line.startsWith('+++')) cls = 'add';
-        else if (line.startsWith('-') && !line.startsWith('---')) cls = 'del';
-        else if (/^(diff|index|---|\+\+\+|new file|deleted file|old mode|new mode)/.test(line)) cls = 'meta';
-        pre.append(T.el('span', { class: cls }, line + '\n'));
+    const pre = T.el('div', { class: 'diff-view' });
+
+    async function renderDiff(which) {
+      try {
+        const data = await T.api.get(`/git/diff?staged=${which === 'staged' ? 1 : 0}&path=${encodeURIComponent(file.path)}`);
+        pre.textContent = '';
+        const lines = (data.diff || '(no diff)').split('\n').slice(0, 2500);
+        for (const line of lines) {
+          let cls = '';
+          if (line.startsWith('@@')) cls = 'hunk';
+          else if (line.startsWith('+') && !line.startsWith('+++')) cls = 'add';
+          else if (line.startsWith('-') && !line.startsWith('---')) cls = 'del';
+          else if (/^(diff|index|---|\+\+\+|new file|deleted file|old mode|new mode)/.test(line)) cls = 'meta';
+          pre.append(T.el('span', { class: cls }, line + '\n'));
+        }
+      } catch (err) {
+        T.toast(err.message, 'error', 4000);
       }
-      const actions = [];
-      if (!stagedOnly) {
-        actions.push({
-          label: 'Stage file',
-          class: 'primary',
-          onClick: () => stage(file.path),
-        });
-      }
-      T.modal({ title: file.path, body: pre, actions });
-    } catch (err) {
-      T.toast(err.message, 'error', 4000);
     }
+
+    await renderDiff(file.staged && !file.unstaged ? 'staged' : 'unstaged');
+
+    const actions = [];
+    if (file.staged && file.unstaged) {
+      actions.push(
+        { label: 'Unstaged', class: 'ghost', keepOpen: true, onClick: () => renderDiff('unstaged') },
+        { label: 'Staged', class: 'ghost', keepOpen: true, onClick: () => renderDiff('staged') }
+      );
+    }
+    if (file.unstaged || file.untracked) {
+      actions.push({ label: 'Stage file', class: 'primary', onClick: () => stage(file.path) });
+    }
+    T.modal({ title: file.path, body: pre, actions });
   }
 
   T.git = { init, refresh, onShow: refresh };

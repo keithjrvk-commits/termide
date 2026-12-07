@@ -71,6 +71,13 @@ async function main() {
     pretendToBeVisual: true,
     virtualConsole,
     beforeParse(window) {
+      window.localStorage.setItem(
+        'termide.chat.v1',
+        JSON.stringify([
+          { role: 'user', text: 'persisted question', time: Date.now(), status: 'done' },
+          { role: 'agent', label: 'opencode', text: '**persisted** answer', time: Date.now(), status: 'done' },
+        ])
+      );
       window.fetch = (url, options) => fetch(new URL(url, BASE), options);
       window.WebSocket = FakeWebSocket;
       window.matchMedia = (query) => ({
@@ -101,6 +108,20 @@ async function main() {
 
   const fileRows = document.querySelectorAll('#files-list .row');
   check('file list rendered', fileRows.length > 0, `${fileRows.length} entries`);
+  check('upload button present', Boolean(document.getElementById('files-upload')));
+
+  // Image preview.
+  try {
+    T().files.preview('public/icons/icon-192.png');
+    await sleep(100);
+    check('image preview modal', Boolean(document.querySelector('.modal-backdrop img')));
+    document.querySelector('.modal-backdrop')?.remove();
+  } catch (err) {
+    check('image preview modal', false, err.message);
+  }
+
+  // Chat history restored from localStorage.
+  check('chat history restored', document.querySelectorAll('#ai-messages .msg').length === 2);
 
   // Open README.md in the editor.
   const readmeRow = [...fileRows].find((row) => row.textContent.includes('README.md'));
@@ -134,6 +155,7 @@ async function main() {
   await sleep(100);
   check('settings sheet opens', Boolean(document.querySelector('.modal-backdrop .sheet')));
   check('agent command fields', document.querySelectorAll('.modal-backdrop input').length >= 4);
+  check('appearance font fields', document.querySelectorAll('.modal-backdrop input[type="number"]').length === 2);
   document.querySelector('.modal-backdrop')?.remove();
 
   // Tab navigation.

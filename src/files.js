@@ -75,6 +75,14 @@ async function writeFile(rel, content) {
   return { path: toRel(abs), size: Buffer.byteLength(content) };
 }
 
+async function writeBuffer(rel, buffer) {
+  if (!Buffer.isBuffer(buffer) || !buffer.length) throw new HttpError(400, 'empty upload');
+  const abs = safePath(rel);
+  await fsp.mkdir(path.dirname(abs), { recursive: true });
+  await fsp.writeFile(abs, buffer);
+  return { path: toRel(abs), size: buffer.length };
+}
+
 async function mkdir(rel) {
   const abs = safePath(rel);
   await fsp.mkdir(abs, { recursive: true });
@@ -176,6 +184,7 @@ module.exports = {
   listDir,
   readFile,
   writeFile,
+  writeBuffer,
   mkdir,
   rename,
   remove,
