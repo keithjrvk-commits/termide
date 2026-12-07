@@ -24,8 +24,8 @@ const DEFAULT_AGENTS = {
   },
   antigravity: {
     label: 'Antigravity',
-    command: 'antigravity {prompt}',
-    install: 'Install Antigravity from your vendor',
+    command: 'agy {model} -p {prompt}',
+    install: 'Install Antigravity, then run `agy install` and authenticate `agy` once',
     docs: '',
   },
 };
@@ -35,7 +35,7 @@ const MODEL_FLAGS = {
   opencode: (model) => (model ? `--model ${shq(model)}` : ''),
   codex: (model) => (model ? `-m ${shq(model)}` : ''),
   claude: (model) => (model ? `--model ${shq(model)}` : ''),
-  antigravity: () => '',
+  antigravity: (model) => (model ? `--model ${shq(model)}` : ''),
 };
 
 function shq(s) {

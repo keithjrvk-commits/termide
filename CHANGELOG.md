@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.5.1 - 2026-12-07
+
+- Antigravity: rewired to the real `agy` CLI (not `antigravity`); print mode
+  (`agy -p {prompt}`), per-agent `--model`, terminal preset runs `agy`.
+- Packaged release artifacts (npm tarball + source/bundle zips + checksums).
+
 ## 0.5.0 - 2026-12-07
 
 - **Full visual redesign**: refined dark + light themes, real shadows, gradients,

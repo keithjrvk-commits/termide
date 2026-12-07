@@ -53,9 +53,9 @@
   "public/vendor/xterm/xterm.css": "854a7c0fb70e8b1a083c16797ab827299fb18744f5ad34f227b48337e33293c6",
   "public/vendor/xterm/xterm.js": "14903579ff54664cd72f8e8699e6961a6272c21863ec1c3b118cdc8af5d4a972",
   "server.js": "6f3c766a5c1b369ddeb6f88591f25aaf0b29bdb3e9b65190ec448b30183bbd24",
-  "src/ai.js": "acd8b947f7ade9d35349e48bb311be7a856e9b47de3235feb2cda1dfbe66868e",
+  "src/ai.js": "7f756ce521d2dfbda5df024992a45aa31ab71f6dfe71776d8f439f697ee939da",
   "src/config.js": "aae3fef1631566fb2110aed982faf51f09da1af30727e6f506203be03fc3d9f4",
   "src/files.js": "2aeca75e530c8190f75c295a0fb547d3accce5d589af25b510a09a57c9eac97c",
   "src/git.js": "1f6a709f733089f4519c65408447c0a4b8aabaaf0ab0b139870c758a6898d69c",
-  "src/pty.js": "1bc456967f22b4979ef2f15f6d2c2de5254ac3b756fbf6d90bd31941be6346a2"
+  "src/pty.js": "d7474646c178b63f1b3ef9d66d007c450a7ad018c80f6b23c4814606651343ca"
 }

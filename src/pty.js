@@ -14,7 +14,7 @@ const PRESETS = {
   opencode: { label: 'opencode', command: () => 'opencode', args: () => [] },
   codex: { label: 'Codex', command: () => 'codex', args: () => [] },
   claude: { label: 'Claude', command: () => 'claude', args: () => [] },
-  antigravity: { label: 'Antigravity', command: () => 'antigravity', args: () => [] },
+  antigravity: { label: 'Antigravity', command: () => 'agy', args: () => [] },
 };
 
 function commandExists(cmd) {
